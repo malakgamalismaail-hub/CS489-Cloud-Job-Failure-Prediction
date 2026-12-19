@@ -1,0 +1,17 @@
+# Local development and synthetic tests (CPU-only; EC2 uses its verified lock).
+-r requirements-app.txt
+httpx==0.28.1
+pytest>=8,<10
+requests>=2.32,<3
+pydantic==2.11.7
+anyio==4.9.0
+numpy==1.26.4
+scipy==1.14.1
+pandas==2.2.3
+scikit-learn==1.6.1
+joblib==1.4.2
+xgboost-cpu==3.0.5
+shap==0.47.2
+matplotlib==3.10.1
+numba==0.68.1
+boto3>=1.35,<2

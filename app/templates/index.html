@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudGuard | CS489 Failure Prediction</title>
+<link rel="stylesheet" href="/static/dashboard.css">
+<script defer src="/static/dashboard.js"></script>
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="#overview"><span class="logo">◈</span><span>CloudGuard<small>CS489 / MSA University</small></span></a>
+  <nav aria-label="Dashboard navigation">
+    <a href="#overview">Overview</a><a href="#prediction">Workload prediction</a><a href="#evaluation">Model evaluation</a><a href="#architecture">Cloud architecture</a><a href="#team">Project team</a>
+  </nav>
+  <div class="sidebar-foot"><span class="dot"></span> AWS Stockholm <small>eu-north-1</small></div>
+</aside>
+<main>
+<header class="topbar"><span>Cloud intelligence / Failure prediction</span><span id="health" class="status" role="status">Checking model readiness…</span></header>
+<section id="overview" class="hero">
+  <div><p class="eyebrow">CLOUD OPERATIONS · MACHINE LEARNING</p><h1>Early failure prediction</h1><p>Assess a scheduled task's failure probability within the next 60 minutes with two fitted machine learning pipelines.</p></div>
+  <div class="hero-meta"><strong>60 min</strong><span>Prediction horizon</span><small>Google Cluster Trace 2019 · Cell A</small></div>
+</section>
+<div class="stats">
+  {% set test = metrics.counts.test %}
+  {% set proposed = metrics.models[1] %}
+  <article><span>Independent test tasks</span><strong>{{ test.rows }}</strong><small>{{ test.failures }} observed failures</small></article>
+  <article><span>XGBoost failure recall</span><strong>{{ "%.1f"|format(proposed.recall * 100) }}%</strong><small>{{ proposed.tp }} failures detected</small></article>
+  <article><span>XGBoost ROC-AUC</span><strong>{{ "%.3f"|format(proposed.roc_auc) }}</strong><small>Discrimination on test data</small></article>
+  <article><span>Median warning time</span><strong>{{ "%.1f"|format(proposed.median_warning_seconds) }}s</strong><small>Among {{ proposed.tp }} true positives</small></article>
+</div>
+<section id="prediction">
+<div class="section-heading"><div><h2>Workload assessment</h2><p>Enter scheduling-time features to generate a real model prediction.</p></div><span class="tag">LIVE INFERENCE</span></div>
+<div class="prediction-grid">
+<article class="panel">
+<h3>Workload configuration</h3><p class="muted">Resource requests use normalized trace units.</p>
+<form id="workload">
+<label for="cpu">Requested CPU <small>Normalized compute units</small></label><input id="cpu" name="requested_cpu" type="number" min="0" step="any" value="0.04132080078125" required>
+<label for="ram">Requested RAM <small>Normalized memory units</small></label><input id="ram" name="requested_ram" type="number" min="0" step="any" value="0.0102081298828125" required>
+<label for="priority">Scheduling priority</label><input id="priority" name="priority" type="number" step="1" value="105" required>
+<label for="class">Scheduling class</label><select id="class" name="scheduling_class"><option value="0">0</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select>
+<button id="submit" type="submit">Analyze workload <span>→</span></button>
+<p id="error" role="alert"></p>
+</form></article>
+<article class="panel result-panel">
+<div class="section-heading"><h3>Failure assessment</h3><span class="tag">XGBoost</span></div>
+<div class="score"><strong id="probability">—</strong><span>Failure probability</span></div>
+<div class="track" aria-hidden="true"><div id="score-bar"></div></div>
+<div class="decisions"><div><span>Predicted class</span><strong id="decision">Awaiting input</strong></div><div><span>Descriptive risk</span><strong id="risk">—</strong></div></div>
+<p class="muted" id="threshold">Operational threshold appears after prediction.</p>
+<p class="muted">Risk bands describe score magnitude: Low &lt;30%, Medium 30–&lt;70%, High ≥70%. Classification uses the model's saved threshold independently.</p>
+<div class="divider"></div><h3>Model comparison</h3><div id="comparison" class="muted">Run an assessment to compare both models.</div>
+</article>
+<article class="panel explain"><h3>Local explanation</h3><p class="muted">SHAP contributions to the XGBoost raw log-odds. Positive values increase the score, negative values decrease it.</p><button class="secondary" id="explain" disabled>Calculate SHAP explanation</button><div id="contributions" aria-live="polite"></div></article>
+<article class="panel"><h3>Advisory recommendations</h3><p class="muted">Operational suggestions based on the alert. Human review is required.</p><p id="advice">An assessment is required before recommendations are displayed.</p></article>
+</div></section>
+<section id="evaluation">
+<div class="section-heading"><div><h2>Independent model evaluation</h2><p>Archived EC2 evaluation · Rawan-independent-20261219T111113Z</p></div><span class="tag">FROZEN TEST SET</span></div>
+<div class="panel">
+<div class="split-grid">{% for name, counts in metrics.counts.items() %}<div><span>{{ name|capitalize }}</span><strong>{{ counts.rows }}</strong><small>{{ counts.failures }} failures</small></div>{% endfor %}</div>
+<div class="table-wrap"><table><thead><tr><th>Metric</th>{% for model in metrics.models %}<th>{{ model.model }}</th>{% endfor %}</tr></thead><tbody>
+{% for key, label in [('threshold','Operational threshold'),('accuracy','Accuracy'),('precision','Failure precision'),('recall','Failure recall'),('f1','Failure F1'),('roc_auc','ROC-AUC'),('average_precision','Average precision'),('pr_auc_trapezoid','Trapezoidal PR-AUC'),('false_positive_rate','False-positive rate'),('tn','True negatives'),('fp','False positives'),('fn','False negatives'),('tp','True positives'),('training_seconds','Training (s)'),('inference_batch_median_ms','Batch inference median (ms)'),('inference_batch_p95_ms','Batch inference p95 (ms)'),('median_warning_seconds','Median warning (s)')] %}
+<tr><th>{{ label }}</th>{% for model in metrics.models %}<td>{{ "%.4f"|format(model[key]) if model[key] is float else model[key] }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+<p class="muted">Timing covers {{ metrics.timing.batch_rows }} rows per batch across {{ metrics.timing.timed_batches }} warmed repetitions. The cohort includes explicit FAIL or FINISH outcomes within the hour. The single-cell sample and prior diagnostic exposure limit generalization; probability calibration has not been established.</p>
+</div>
+<div class="figure-grid">{% for file, label in [('roc','ROC curve'),('precision_recall','Precision–recall curve'),('confusion_matrices','Confusion matrices'),('threshold_performance','Threshold performance'),('training_inference_time','Training and inference time'),('warning_lead_time','Warning lead time'),('shap_importance','Global SHAP importance')] %}<figure class="panel"><figcaption>{{ label }}</figcaption><a href="/figures/{{ file }}.png" target="_blank" rel="noopener"><img loading="lazy" src="/figures/{{ file }}.png" alt="{{ label }} from the archived experiment"></a></figure>{% endfor %}</div>
+</section>
+<section id="architecture"><div class="section-heading"><div><h2>Cloud architecture</h2><p>Existing training environment and proposed application topology.</p></div></div>
+<div class="panel architecture"><div><span class="tag existing">EXISTING</span><h3>eu-north-1 · cs489-vpc</h3><div class="nodes"><div>Amazon S3<small>cs489project · frozen models</small></div><span>↔</span><div>Amazon EC2<small>cs489-training-server · IAM role</small></div></div></div><div><span class="tag">PLANNED</span><h3>Application deployment</h3><div class="nodes"><div>Application Load Balancer<small>/health readiness</small></div><span>→</span><div>EC2 Auto Scaling<small>FastAPI · systemd · S3 reads</small></div><span>→</span><div>CloudWatch<small>Logs, metrics and alarms</small></div></div><p class="muted">Application serving, ALB, Auto Scaling and CloudWatch integration await deployment verification.</p></div></div>
+</section>
+<section id="team"><h2>Project team</h2><p class="muted">Early Prediction of Job Failures in Large-Scale Cloud Clusters · CS489 Cloud Computing · MSA University</p><div class="team-grid">{% for name, id, role in [('Youssef Khaled','247637','Application & AWS deployment'),('Mostafa Nader Eid','247607','Data engineering'),('Malak Gamal','247419','ML training & explanations'),('Rawan Mohamed Elnaggar','243299','Independent evaluation & integration')] %}<article class="panel"><strong>{{ name }}</strong><small>{{ id }}</small><p>{{ role }}</p></article>{% endfor %}</div></section>
+<footer>CS489 · MSA University · Research prototype</footer>
+</main></body></html>

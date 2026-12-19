@@ -1,0 +1,12 @@
+{
+  "start": "-PT3H",
+  "periodOverride": "inherit",
+  "widgets": [
+    {"type":"metric","x":0,"y":0,"width":12,"height":6,"properties":{"title":"Shared training EC2 CPU","region":"eu-north-1","period":300,"stat":"Average","metrics":[["AWS/EC2","CPUUtilization","InstanceId","i-069dd8bf74cec30e9"]]}},
+    {"type":"metric","x":12,"y":0,"width":12,"height":6,"properties":{"title":"ALB requests per minute","region":"eu-north-1","period":60,"stat":"Sum","metrics":[["AWS/ApplicationELB","RequestCount","LoadBalancer","__ALB_FULL_NAME__"]]}},
+    {"type":"metric","x":0,"y":6,"width":12,"height":6,"properties":{"title":"Target response time p95","region":"eu-north-1","period":60,"stat":"p95","metrics":[["AWS/ApplicationELB","TargetResponseTime","LoadBalancer","__ALB_FULL_NAME__","TargetGroup","__TARGET_GROUP_FULL_NAME__"]]}},
+    {"type":"metric","x":12,"y":6,"width":12,"height":6,"properties":{"title":"Healthy targets","region":"eu-north-1","period":60,"stat":"Minimum","metrics":[["AWS/ApplicationELB","HealthyHostCount","LoadBalancer","__ALB_FULL_NAME__","TargetGroup","__TARGET_GROUP_FULL_NAME__"]]}},
+    {"type":"metric","x":0,"y":12,"width":12,"height":6,"properties":{"title":"ASG desired and in-service instances","region":"eu-north-1","period":60,"stat":"Average","metrics":[["AWS/AutoScaling","GroupDesiredCapacity","AutoScalingGroupName","__ASG_NAME__"],["AWS/AutoScaling","GroupInServiceInstances","AutoScalingGroupName","__ASG_NAME__"]]}},
+    {"type":"log","x":12,"y":12,"width":12,"height":6,"properties":{"title":"Recent application logs","region":"eu-north-1","view":"table","query":"SOURCE '__APPLICATION_LOG_GROUP__' | fields @timestamp, @message | sort @timestamp desc | limit 20"}}
+  ]
+}

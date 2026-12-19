@@ -1,0 +1,29 @@
+{
+  "contract_version": "0.1",
+  "status": "provisional_pending_source_inspection",
+  "source_format": "Google Cluster Trace 2019 v3 InstanceEvent",
+  "prediction_unit": "first observed task execution in a job collection with observed creation and sufficient lifecycle history",
+  "prediction_event": "SCHEDULE",
+  "horizon_us": 3600000000,
+  "split_artifacts": ["processed/train.csv", "processed/validation.csv", "processed/test.csv"],
+  "split_csv_columns": ["row_id", "requested_cpu", "requested_ram", "priority", "scheduling_class", "failed_within_60m"],
+  "model_inputs": {
+    "requested_cpu": {"type": "float64", "nullable": true, "source": "resource_request.cpus", "unit": "normalized Google compute units", "minimum": 0},
+    "requested_ram": {"type": "float64", "nullable": true, "source": "resource_request.memory", "unit": "normalized RAM bytes", "minimum": 0},
+    "priority": {"type": "Int64", "nullable": true, "source": "priority", "unit": "cluster scheduler priority code"},
+    "scheduling_class": {"type": "category", "nullable": true, "source": "scheduling_class", "allowed_values": [0, 1, 2, 3]}
+  },
+  "target": {"name": "failed_within_60m", "type": "int8", "allowed_values": [0, 1]},
+  "join_key": {"name": "row_id", "type": "string", "model_input": false},
+  "proposed_audit_artifact": "processed/audit.csv",
+  "audit_columns": {
+    "row_id": "string",
+    "cell": "string",
+    "collection_id": "string",
+    "instance_index": "Int64",
+    "scheduled_at_us": "Int64",
+    "outcome_at_us": "Int64",
+    "outcome_event": "string",
+    "split": "string"
+  }
+}
